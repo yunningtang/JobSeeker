@@ -1,0 +1,15 @@
+Senior Backend Engineer — Acme Payments (Singapore / Remote)
+
+We are looking for a Senior Backend Engineer to build our payment processing platform.
+
+Requirements
+- 4+ years of backend development experience in Go or Java
+- Experience designing high-throughput distributed systems and microservices
+- Hands-on with Kafka or similar message queues, and Kubernetes
+- Strong SQL skills (PostgreSQL preferred)
+- Good communication in English
+
+Nice to have
+- Experience in payments or fintech
+- AWS, Terraform
+- Mentoring experience

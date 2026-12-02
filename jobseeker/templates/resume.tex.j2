@@ -1,0 +1,78 @@
+% 由 jobseeker 生成。想换版式就改这个模板，内容来自 profile.yaml。
+\documentclass[10pt,a4paper]{article}
+\BLOCK{ if cjk }
+\usepackage[fontset=fandol,scheme=plain]{ctex}
+\BLOCK{ endif }
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[\vspace{-6pt}\rule{\linewidth}{0.4pt}]
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\newcommand{\entry}[4]{\textbf{#1}\hfill #2\par\textit{#3}\hfill\textit{#4}\par}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries \VAR{basics.name | tex}}\par\vspace{4pt}
+\BLOCK{ set contact = [basics.phone, basics.email, basics.location] | select | list }
+\VAR{contact | map("tex") | join(" \\textbar{} ")}
+\BLOCK{ for link in basics.links }
+ \textbar{} \href{\VAR{link.url}}{\VAR{link.label | tex}}
+\BLOCK{ endfor }
+\end{center}
+
+\BLOCK{ if summary }
+\section{\VAR{h.summary}}
+\VAR{summary | tex}
+
+\BLOCK{ endif }
+\BLOCK{ if experience }
+\section{\VAR{h.experience}}
+\BLOCK{ for e in experience }
+\entry{\VAR{e.org | tex}}{\VAR{e.start | tex} -- \VAR{e.end | tex}}{\VAR{e.title | tex}}{\VAR{e.location | tex}}
+\BLOCK{ if e.bullets }
+\begin{itemize}
+\BLOCK{ for b in e.bullets }
+  \item \VAR{b | tex}
+\BLOCK{ endfor }
+\end{itemize}
+\BLOCK{ endif }
+\vspace{3pt}
+\BLOCK{ endfor }
+
+\BLOCK{ endif }
+\BLOCK{ if projects }
+\section{\VAR{h.projects}}
+\BLOCK{ for e in projects }
+\entry{\VAR{e.org | tex}}{\VAR{e.start | tex} -- \VAR{e.end | tex}}{\VAR{e.title | tex}}{\VAR{e.location | tex}}
+\BLOCK{ if e.bullets }
+\begin{itemize}
+\BLOCK{ for b in e.bullets }
+  \item \VAR{b | tex}
+\BLOCK{ endfor }
+\end{itemize}
+\BLOCK{ endif }
+\vspace{3pt}
+\BLOCK{ endfor }
+
+\BLOCK{ endif }
+\BLOCK{ if education }
+\section{\VAR{h.education}}
+\BLOCK{ for edu in education }
+\textbf{\VAR{edu.school | tex}}\hfill \VAR{edu.start | tex} -- \VAR{edu.end | tex}\par
+\VAR{edu.degree | tex}\BLOCK{ if edu.details } \textbar{} \VAR{edu.details | map("tex") | join("; ")}\BLOCK{ endif }\par
+\BLOCK{ endfor }
+
+\BLOCK{ endif }
+\BLOCK{ if skills }
+\section{\VAR{h.skills}}
+\BLOCK{ for group in skills }
+\textbf{\VAR{group.category | tex}:} \VAR{group["items"] | map("tex") | join(", ")}\par
+\BLOCK{ endfor }
+\BLOCK{ endif }
+
+\end{document}

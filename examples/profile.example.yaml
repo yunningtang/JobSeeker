@@ -1,0 +1,54 @@
+# 主档案：把你所有的经历都写在这里，越全越好。每次投递时 AI 从里面挑选和改写，
+# 但不会添加这里没有的事实。复制为仓库根目录的 profile.yaml 后改成你自己的。
+# 中文、英文都可以写；生成简历时会按 JD 的语言翻译。
+basics:
+  name: 张三
+  email: zhangsan@example.com
+  phone: "+86 138-0000-0000"
+  location: 上海
+  links:
+    - label: GitHub
+      url: https://github.com/example
+
+summary: 5 年后端开发经验，主要做高并发交易系统和数据平台。
+
+education:
+  - school: 某某大学
+    degree: 计算机科学与技术 本科
+    start: "2015.09"
+    end: "2019.06"
+    details: ["GPA 3.7/4.0"]
+
+experience:
+  - org: 某电商公司
+    title: 高级后端工程师
+    location: 上海
+    start: "2021.07"
+    end: 至今
+    bullets:
+      - 负责订单服务的重构，用 Go 把单体拆成 6 个微服务，P99 延迟从 800ms 降到 120ms
+      - 设计基于 Kafka 的异步下单链路，大促期间峰值 3 万 QPS 无故障
+      - 搭建 Kubernetes 上的灰度发布流程，发布回滚时间从 30 分钟缩短到 2 分钟
+      - 带 3 人小组，负责代码评审和新人培养
+  - org: 某数据公司
+    title: 后端工程师
+    location: 杭州
+    start: "2019.07"
+    end: "2021.06"
+    bullets:
+      - 用 Python 和 Airflow 维护 200 多个离线数据任务，任务失败率下降 40%
+      - 为内部 BI 平台开发查询服务，基于 PostgreSQL 和 Redis 缓存，日均查询 50 万次
+
+projects:
+  - org: 开源限流组件
+    title: 作者
+    start: "2022"
+    end: "2023"
+    bullets:
+      - 用 Go 实现令牌桶和滑动窗口限流，GitHub 获得 1200 个 star
+
+skills:
+  - category: 语言
+    items: [Go, Python, SQL]
+  - category: 中间件与基础设施
+    items: [Kafka, Redis, PostgreSQL, MySQL, Kubernetes, Docker, Airflow]

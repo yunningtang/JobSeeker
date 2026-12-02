@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# 个人数据：主档案、生成的简历、投递记录都不进仓库
+profile.yaml
+out/
+applications.csv
+.env
