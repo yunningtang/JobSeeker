@@ -1,77 +1,208 @@
-% 由 jobseeker 生成。想换版式就改这个模板，内容来自 profile.yaml。
-\documentclass[10pt,a4paper]{article}
+% 由 jobseeker 生成：版式固定在这个模板里，内容来自 profile.yaml 和针对 JD 的定制结果。
+\documentclass[9pt, letterpaper]{article}
+
+\usepackage[
+    ignoreheadfoot,
+    top=1.2 cm,
+    bottom=1.2 cm,
+    left=1.5 cm,
+    right=1.5 cm,
+    footskip=1.0 cm,
+]{geometry}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[dvipsnames]{xcolor}
+\definecolor{primaryColor}{RGB}{0, 0, 0}
+\definecolor{linkColor}{HTML}{0C67E6}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[
+    pdftitle={\VAR{basics.name | tex}'s CV},
+    pdfauthor={\VAR{basics.name | tex}},
+    pdfcreator={LaTeX},
+    colorlinks=true,
+    urlcolor=linkColor
+]{hyperref}
+\usepackage{calc}
+\usepackage{bookmark}
+\usepackage{changepage}
+\usepackage{paracol}
+\usepackage{needspace}
+\usepackage{iftex}
+
+% pdfLaTeX：保证生成的 PDF 能被 ATS 解析，正文用 Charter。
+% XeLaTeX / Tectonic：用 fontspec 处理 Unicode（有中文时必须走这条路）。
+\ifPDFTeX
+    \input{glyphtounicode}
+    \pdfgentounicode=1
+    \usepackage[T1]{fontenc}
+    \usepackage[utf8]{inputenc}
+    \usepackage{lmodern}
+    \usepackage{charter}
+\else
+    \usepackage{fontspec}
+\fi
 \BLOCK{ if cjk }
 \usepackage[fontset=fandol,scheme=plain]{ctex}
 \BLOCK{ endif }
-\usepackage[margin=1.6cm]{geometry}
-\usepackage{enumitem}
-\usepackage{titlesec}
-\usepackage[hidelinks]{hyperref}
+
+\raggedright
+\AtBeginEnvironment{adjustwidth}{\partopsep0pt}
 \pagestyle{empty}
+\setcounter{secnumdepth}{0}
 \setlength{\parindent}{0pt}
-\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt,parsep=0pt}
-\titleformat{\section}{\large\bfseries}{}{0pt}{}[\vspace{-6pt}\rule{\linewidth}{0.4pt}]
-\titlespacing*{\section}{0pt}{8pt}{4pt}
-\newcommand{\entry}[4]{\textbf{#1}\hfill #2\par\textit{#3}\hfill\textit{#4}\par}
+\setlength{\topskip}{0pt}
+\setlength{\columnsep}{0.15cm}
+\pagenumbering{gobble}
+
+\titleformat{\section}{\needspace{4\baselineskip}\bfseries\large}{}{0pt}{}[\vspace{0pt}\titlerule]
+\titlespacing{\section}{-1pt}{0.1 cm}{0.15 cm}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\small$\bullet$}}$}
+\newenvironment{highlights}{
+    \begin{itemize}[
+        topsep=0.05 cm,
+        parsep=0.05 cm,
+        partopsep=0pt,
+        itemsep=0pt,
+        leftmargin=0 cm + 10pt
+    ]
+}{
+    \end{itemize}
+}
+
+\newenvironment{onecolentry}{
+    \begin{adjustwidth}{0 cm + 0.00001 cm}{0 cm + 0.00001 cm}
+}{
+    \end{adjustwidth}
+}
+
+\newenvironment{twocolentry}[2][]{
+    \onecolentry
+    \def\secondColumn{#2}
+    \setcolumnwidth{\fill, 4.5 cm}
+    \begin{paracol}{2}
+}{
+    \switchcolumn \raggedleft \secondColumn
+    \end{paracol}
+    \endonecolentry
+}
+
+\newenvironment{header}{
+    \setlength{\topsep}{0pt}\par\kern\topsep\centering\linespread{1.2}
+}{
+    \par\kern\topsep
+}
+
+\let\hrefWithoutArrow\href
+\renewcommand{\href}[2]{\hrefWithoutArrow{#1}{\textcolor{linkColor}{#2}}}
+
 
 \begin{document}
 
-\begin{center}
-{\LARGE\bfseries \VAR{basics.name | tex}}\par\vspace{4pt}
-\BLOCK{ set contact = [basics.phone, basics.email, basics.location] | select | list }
-\VAR{contact | map("tex") | join(" \\textbar{} ")}
-\BLOCK{ for link in basics.links }
- \textbar{} \href{\VAR{link.url}}{\VAR{link.label | tex}}
-\BLOCK{ endfor }
-\end{center}
+    \begin{header}
+        \hbox to \hsize{%
+            \textbf{\fontsize{18 pt}{18 pt}\selectfont \VAR{basics.name | tex}}%
+            \hfill%
+            \normalsize%
+            \begin{tabular}[b]{@{}r@{}}
+\BLOCK{ set rows = [] }
+\BLOCK{ if basics.email }\BLOCK{ set _ = rows.append("\\mbox{\\href{mailto:" ~ basics.email ~ "}{" ~ (basics.email | tex) ~ "}}") }\BLOCK{ endif }
+\BLOCK{ if basics.phone }\BLOCK{ set _ = rows.append("\\mbox{\\href{tel:" ~ (basics.phone | tel) ~ "}{" ~ (basics.phone | tex) ~ "}}") }\BLOCK{ endif }
+\BLOCK{ for link in basics.links }\BLOCK{ set _ = rows.append("\\mbox{\\href{" ~ (link.url | url) ~ "}{" ~ (link.label | tex) ~ "}}") }\BLOCK{ endfor }
+                \VAR{rows | join(" \\\\\n                ")}
+            \end{tabular}%
+        }
+    \end{header}
 
-\BLOCK{ if summary }
-\section{\VAR{h.summary}}
-\VAR{summary | tex}
+    \vspace{2 pt - 0.3 cm}
+
+\BLOCK{ if education }
+    \section{\VAR{h.education}}
+\BLOCK{ for edu in education }
+
+        \begin{twocolentry}{\VAR{edu.dates | tex}}
+            \textbf{\VAR{edu.school | tex}}\BLOCK{ if edu.degree }, \VAR{edu.degree | tex}\BLOCK{ endif }
+
+        \end{twocolentry}
+\BLOCK{ if edu.details }
+        \begin{onecolentry}
+            \begin{highlights}
+\BLOCK{ for d in edu.details }
+                \item \VAR{d | tex}
+\BLOCK{ endfor }
+            \end{highlights}
+        \end{onecolentry}
+\BLOCK{ endif }
+\BLOCK{ endfor }
 
 \BLOCK{ endif }
 \BLOCK{ if experience }
-\section{\VAR{h.experience}}
+    \section{\VAR{h.experience}}
 \BLOCK{ for e in experience }
-\entry{\VAR{e.org | tex}}{\VAR{e.start | tex} -- \VAR{e.end | tex}}{\VAR{e.title | tex}}{\VAR{e.location | tex}}
-\BLOCK{ if e.bullets }
-\begin{itemize}
-\BLOCK{ for b in e.bullets }
-  \item \VAR{b | tex}
-\BLOCK{ endfor }
-\end{itemize}
+        \vspace{-0.10 cm}
+        \begin{twocolentry}{\VAR{e.dates | tex}}
+            \textbf{\VAR{e.org | tex}}\BLOCK{ if e.location }, \VAR{e.location | tex}\BLOCK{ endif }
+
+        \end{twocolentry}
+\BLOCK{ if e.title }
+        \vspace{-0.10 cm}
+            \textit{\VAR{e.title | tex}}
+
 \BLOCK{ endif }
-\vspace{3pt}
+\BLOCK{ if e.bullets }
+        \vspace{-0.10 cm}
+        \begin{onecolentry}
+            \begin{highlights}
+\BLOCK{ for b in e.bullets }
+                \item \VAR{b | tex}
+\BLOCK{ endfor }
+            \end{highlights}
+        \end{onecolentry}
+
+\BLOCK{ endif }
 \BLOCK{ endfor }
 
 \BLOCK{ endif }
 \BLOCK{ if projects }
-\section{\VAR{h.projects}}
+    \section{\VAR{h.projects}}
 \BLOCK{ for e in projects }
-\entry{\VAR{e.org | tex}}{\VAR{e.start | tex} -- \VAR{e.end | tex}}{\VAR{e.title | tex}}{\VAR{e.location | tex}}
-\BLOCK{ if e.bullets }
-\begin{itemize}
-\BLOCK{ for b in e.bullets }
-  \item \VAR{b | tex}
-\BLOCK{ endfor }
-\end{itemize}
+\BLOCK{ if not loop.first }
+        \vspace{-0.10 cm}
 \BLOCK{ endif }
-\vspace{3pt}
-\BLOCK{ endfor }
+        \begin{twocolentry}{\BLOCK{ if e.link }\href{\VAR{e.link.url | url}}{\VAR{e.link.label | tex}}\BLOCK{ else }\VAR{e.dates | tex}\BLOCK{ endif }}
+            \textbf{\VAR{e.org | tex}}
+        \end{twocolentry}
+\BLOCK{ if e.title }
+        \vspace{-0.10 cm}
+            \textit{\VAR{e.title | tex}}
 
 \BLOCK{ endif }
-\BLOCK{ if education }
-\section{\VAR{h.education}}
-\BLOCK{ for edu in education }
-\textbf{\VAR{edu.school | tex}}\hfill \VAR{edu.start | tex} -- \VAR{edu.end | tex}\par
-\VAR{edu.degree | tex}\BLOCK{ if edu.details } \textbar{} \VAR{edu.details | map("tex") | join("; ")}\BLOCK{ endif }\par
+\BLOCK{ if e.bullets }
+        \vspace{-0.10 cm}
+        \begin{onecolentry}
+            \begin{highlights}
+\BLOCK{ for b in e.bullets }
+                \item \VAR{b | tex}
+\BLOCK{ endfor }
+            \end{highlights}
+        \end{onecolentry}
+
+\BLOCK{ endif }
 \BLOCK{ endfor }
 
 \BLOCK{ endif }
 \BLOCK{ if skills }
-\section{\VAR{h.skills}}
+    \section{\VAR{h.skills}}
 \BLOCK{ for group in skills }
-\textbf{\VAR{group.category | tex}:} \VAR{group["items"] | map("tex") | join(", ")}\par
+\BLOCK{ if not loop.first }
+        \vspace{0.05 cm}
+\BLOCK{ endif }
+        \begin{onecolentry}
+            \textbf{\VAR{group.category | tex}:} \VAR{group["items"] | map("tex") | join(", ")}
+        \end{onecolentry}
+
 \BLOCK{ endfor }
 \BLOCK{ endif }
 

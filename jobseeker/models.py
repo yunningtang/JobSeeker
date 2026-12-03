@@ -11,6 +11,11 @@ from pydantic import BaseModel, Field, model_validator
 
 
 # ---------- 主档案：唯一的事实来源 ----------
+class Link(BaseModel):
+    label: str
+    url: str
+
+
 class Bullet(BaseModel):
     id: str
     text: str
@@ -25,6 +30,7 @@ class Entry(BaseModel):
     location: str = ""
     start: str = ""
     end: str = ""
+    link: Link | None = None  # 项目可以用链接代替时间，显示在右侧
     bullets: list[Bullet] = []
 
 
@@ -39,11 +45,6 @@ class Education(BaseModel):
 class SkillGroup(BaseModel):
     category: str
     items: list[str]
-
-
-class Link(BaseModel):
-    label: str
-    url: str
 
 
 class Basics(BaseModel):
@@ -125,7 +126,6 @@ class TailoredEntry(BaseModel):
 
 
 class TailoredResume(BaseModel):
-    summary: str = Field(description="2-3 句个人简介，只用档案里的事实")
     experience: list[TailoredEntry]
     projects: list[TailoredEntry]
     skills: list[SkillGroup]
@@ -170,6 +170,23 @@ def check_tailored(profile: Profile, tailored: TailoredResume) -> list[str]:
             if skill.casefold() not in haystack:
                 warnings.append(f"技能「{skill}」在主档案里找不到原文，请确认你确实掌握")
     return warnings
+
+
+def drop_one_bullet(tailored: TailoredResume) -> str | None:
+    """删掉一条最不重要的要点，用于把简历压回一页；没东西可删时返回 None。
+
+    每段经历里的要点按相关度排序，所以删的是要点最多那一段的最后一条；
+    一样多时先删靠后的，项目排在经历后面所以先动项目。
+    """
+    entries = [*tailored.experience, *tailored.projects]
+    candidates = [e for e in entries if e.bullets]
+    if not candidates:
+        return None
+    target = max(reversed(candidates), key=lambda e: len(e.bullets))
+    removed = target.bullets.pop()
+    if not target.bullets and target in tailored.projects:
+        tailored.projects.remove(target)
+    return f"{removed.source_id}：{removed.text}"
 
 
 def keyword_coverage(keywords: list[str], text: str) -> tuple[list[str], list[str]]:

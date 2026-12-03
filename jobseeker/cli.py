@@ -13,6 +13,7 @@ from jobseeker.models import (
     FabricationError,
     JobMatch,
     check_tailored,
+    drop_one_bullet,
     keyword_coverage,
     load_profile,
 )
@@ -67,7 +68,7 @@ def cmd_tailor(args) -> int:
     print("定制简历…", file=sys.stderr)
     tailored = ai.tailor_resume(profile, jd, match, lang)
     try:
-        warnings = check_tailored(profile, tailored)
+        check_tailored(profile, tailored)
     except FabricationError as e:
         print(f"AI 的输出没通过事实校验，已丢弃：{e}", file=sys.stderr)
         return 1
@@ -75,9 +76,50 @@ def cmd_tailor(args) -> int:
     out_dir = Path(args.out) / f"{date.today().isoformat()}_{_slug(match.company, match.title)}"
     out_dir.mkdir(parents=True, exist_ok=True)
     tex_path = out_dir / "resume.tex"
-    tex_path.write_text(render.render_tex(profile, tailored, lang, args.template), encoding="utf-8")
     (out_dir / "jd.txt").write_text(jd, encoding="utf-8")
 
+    def build():
+        tex_path.write_text(render.render_tex(profile, tailored, lang, args.template), encoding="utf-8")
+        return None if args.no_pdf else render.compile_pdf(tex_path)
+
+    pdf, pages, dropped, page_note = None, None, [], ""
+    try:
+        built = build()
+        if built is None:
+            page_note = "没有编译 PDF，页数未验证。"
+            if not args.no_pdf:
+                print("没找到 LaTeX 编译器（pdflatex / xelatex / tectonic），只生成了 .tex，页数未验证。",
+                      file=sys.stderr)
+        else:
+            pdf, pages = built
+            # 超页先让 AI 自己压缩一次（它知道哪些内容最不相关）；还超就从末尾逐条删，保证收敛。
+            if pages and pages > args.max_pages:
+                print(f"排出来 {pages} 页，让 AI 压缩…", file=sys.stderr)
+                try:
+                    shorter = ai.tailor_resume(profile, jd, match, lang, previous=tailored, pages=pages)
+                    check_tailored(profile, shorter)
+                except (ai.AIError, FabricationError) as e:
+                    print(f"压缩失败，改为直接删减：{e}", file=sys.stderr)
+                else:
+                    tailored = shorter
+                    pdf, pages = build()
+            while pages and pages > args.max_pages:
+                removed = drop_one_bullet(tailored)
+                if removed is None:
+                    break
+                dropped.append(removed)
+                pdf, pages = build()
+            if pages is None:
+                page_note = "编译成功，但没能从日志里读出页数，请自己看一眼。"
+            elif pages > args.max_pages:
+                page_note = f"删光要点后仍有 {pages} 页，请精简主档案里的教育和技能部分。"
+            else:
+                page_note = f"实际排版 {pages} 页。"
+    except RuntimeError as e:
+        print(e, file=sys.stderr)
+        page_note = "LaTeX 编译失败，页数未验证。"
+
+    warnings = check_tailored(profile, tailored)
     hit, missing = keyword_coverage(match.keywords, render.resume_text(profile, tailored))
     originals = {b.id: b.text for e in profile.entries().values() for b in e.bullets}
     changes = "\n".join(
@@ -88,6 +130,8 @@ def cmd_tailor(args) -> int:
     )
     report = (
         _match_report(match)
+        + f"\n## 篇幅\n- {page_note}\n"
+        + "".join(f"- 为压到一页删掉了：{d}\n" for d in dropped)
         + f"\n## 关键词覆盖（{len(hit)}/{len(match.keywords)}）\n"
         + f"- 已覆盖：{', '.join(hit) or '无'}\n- 未覆盖：{', '.join(missing) or '无'}\n"
         + "\n## 需要你确认\n"
@@ -98,19 +142,11 @@ def cmd_tailor(args) -> int:
     )
     (out_dir / "report.md").write_text(report, encoding="utf-8")
 
-    pdf = None
-    if not args.no_pdf:
-        try:
-            pdf = render.compile_pdf(tex_path)
-        except RuntimeError as e:
-            print(e, file=sys.stderr)
-        else:
-            if pdf is None:
-                print("没找到 LaTeX 编译器（tectonic / latexmk / xelatex），只生成了 .tex。", file=sys.stderr)
-
     record_id = tracker.add(Path(args.tracker), company=match.company, title=match.title,
                             score=match.score, verdict=match.verdict, out_dir=str(out_dir))
-    print(f"简历：{pdf or tex_path}")
+    print(f"简历：{pdf or tex_path}（{page_note}）")
+    if dropped:
+        print(f"为压到一页自动删掉了 {len(dropped)} 条要点，详见报告。")
     print(f"报告：{out_dir / 'report.md'}（关键词 {len(hit)}/{len(match.keywords)}，{len(warnings)} 条待确认）")
     print(f"投递记录编号 {record_id}，投出后运行：jobseeker mark {record_id} applied")
     return 0
@@ -154,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--min-score", type=int, default=50, help="低于这个分数不生成简历")
     p.add_argument("--force", action="store_true", help="无视分数门槛")
     p.add_argument("--no-pdf", action="store_true", help="只生成 .tex")
+    p.add_argument("--max-pages", type=int, default=1, help="页数上限，超出会自动删减，默认 1")
     p.set_defaults(func=cmd_tailor)
 
     p = sub.add_parser("list", help="查看投递记录")

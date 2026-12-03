@@ -29,7 +29,10 @@ TAILOR_SYSTEM = """你是一名简历顾问。根据 JD 和匹配分析，从候
 - 技能列表只能从档案的技能和要点里出现过的技术中选，按与 JD 的相关度重新排序和分组。
 - JD 要求而档案无法支撑的点，不要硬塞进简历，写进 notes 告诉候选人。
 
-篇幅按一页纸控制：通常 2-4 段经历、每段 2-5 条要点，项目 0-3 个。经历的公司、职位、时间由程序从档案里取，你只需要给出 id 和要点。
+简历必须排在一页 Letter 纸内，这是硬性限制，超出的部分会被程序从末尾删掉。版面大约容纳 18 条要点，每条不超过两行（英文约 230 个字符，中文约 110 个字）。通常 3-4 段经历、每段 2-4 条要点，项目 1-2 个。宁可少而精，不要写满。
+每段经历和项目里，要点按与 JD 的相关度从高到低排列，最不重要的放最后。
+经历的公司、职位、时间由程序从档案里取并按档案里的顺序排列，你只需要给出 id 和要点；项目的先后顺序由你按相关度决定。
+档案要点里形如 [文字](网址) 的链接请原样保留。个人简介不出现在简历上，不用写。
 全部内容用指定的目标语言书写；档案是另一种语言时请翻译，专有名词和技术名词保持原文。"""
 
 
@@ -87,7 +90,8 @@ def match_job(profile: Profile, jd: str, client=None) -> JobMatch:
 
 
 def tailor_resume(
-    profile: Profile, jd: str, match: JobMatch, lang: str, client=None
+    profile: Profile, jd: str, match: JobMatch, lang: str, client=None,
+    previous: TailoredResume | None = None, pages: int | None = None,
 ) -> TailoredResume:
     language = {"zh": "简体中文", "en": "English"}[lang]
     user = (
@@ -96,4 +100,10 @@ def tailor_resume(
         f"<analysis>\n{match.model_dump_json(indent=2)}\n</analysis>\n\n"
         f"目标语言：{language}"
     )
+    if previous is not None:
+        user += (
+            f"\n\n<previous>\n{previous.model_dump_json(indent=2)}\n</previous>\n\n"
+            f"上面是你的上一版，实际排版出来是 {pages} 页，超出了一页。请在它的基础上删减："
+            "去掉与 JD 关系最弱的要点或项目，把啰嗦的句子压短，直到确定能排进一页。"
+        )
     return _ask(TAILOR_SYSTEM, user, TailoredResume, client)
